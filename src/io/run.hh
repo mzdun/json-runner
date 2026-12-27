@@ -86,6 +86,9 @@ namespace io {
 		stream_decl output{};
 		stream_decl error{};
 		std::string* debug{nullptr};
+		// Windows only: when json-runner runs under a debugger, which follows
+		// child processes (e.g. OpenCppCoverage), should it follow this one?
+		bool keep_debugger{false};
 	};
 	capture run(run_opts const& options);
 

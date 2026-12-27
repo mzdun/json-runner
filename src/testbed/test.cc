@@ -448,6 +448,7 @@ namespace testbed {
 		    .output = out_capture.output,
 		    .error = out_capture.error,
 		    .debug = &listing,
+		    .keep_debugger = true,
 		});
 
 		for (auto& cmd : calls.second) {
@@ -469,6 +470,7 @@ namespace testbed {
 			    .output = out_capture.output,
 			    .error = out_capture.error,
 			    .debug = &listing,
+			    .keep_debugger = true,
 			});
 
 			result.return_code = local.return_code;

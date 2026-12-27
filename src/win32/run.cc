@@ -649,11 +649,18 @@ namespace io {
 			environment = environment_stg.data();
 		}
 
+		// OpenCppCoverage is a debugger and it spends about half a second on
+		// each start of a program with a large PDB. A process started with
+		// DEBUG_ONLY_THIS_PROCESS is debugged by us and not by our debugger, so
+		// it runs free as soon as we let it go.
+		auto const detach = !options.keep_debugger && IsDebuggerPresent();
+
 		if (!CreateProcessW(
 		        path.command_file(),
 		        path.command_line(options.exec, options.args).data(), nullptr,
 		        nullptr, si.lpAttributeList != nullptr,
-		        EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT,
+		        EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT |
+		            (detach ? DEBUG_ONLY_THIS_PROCESS : 0),
 		        environment, options.cwd ? options.cwd->c_str() : nullptr,
 		        (LPSTARTUPINFOW)&si, &pi)) {
 			// GCOV_EXCL_START[WIN32]
@@ -669,6 +676,15 @@ namespace io {
 
 			result.return_code = 128;
 			return result;
+			// GCOV_EXCL_STOP[WIN32]
+		}  // GCOV_EXCL_LINE
+
+		if (detach && !DebugActiveProcessStop(pi.dwProcessId)) {
+			// GCOV_EXCL_START[WIN32]
+			// nobody would handle its debug events, so it would never finish
+			[[unlikely]];
+			fmt::print(stderr, "DebugActiveProcessStop: {}\n", GetLastError());
+			TerminateProcess(pi.hProcess, 128);
 			// GCOV_EXCL_STOP[WIN32]
 		}  // GCOV_EXCL_LINE
 
