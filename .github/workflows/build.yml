@@ -19,7 +19,7 @@ jobs:
       matrix: ${{steps.flow.outputs.matrix}}
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Find builds
       id: flow
@@ -43,7 +43,7 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
          submodules: true
 
@@ -56,7 +56,7 @@ jobs:
 #     ######## ##    ##    ###    #### ##     ##  #######  ##    ## ##     ## ######## ##    ##    ##
 
     - name: Python 3.12
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: "3.12"
 
@@ -106,7 +106,7 @@ jobs:
         conan --version
 
     - name: Conan cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       id: cache
       with:
         path: ${{ matrix.home }}/.conan2/p
@@ -148,7 +148,7 @@ jobs:
 #      #######  ##        ########  #######  ##     ## ########
 
     - name: Upload packages
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       if: ${{ steps.artifacts.outputs.CPACK_GENERATORS != '' }}
       with:
         name: _packages-${{ env.ARTIFACT_SUFFIX }}
@@ -163,7 +163,7 @@ jobs:
 
     steps:
     - name: Merge packages
-      uses: actions/upload-artifact/merge@v4
+      uses: actions/upload-artifact/merge@v7
       if: ${{ fromJson(needs.build.outputs.RELEASE) }}
       with:
         name: Packages
@@ -181,10 +181,10 @@ jobs:
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: Get packages
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: Packages
         path: ${{github.workspace}}/build/download/packages
