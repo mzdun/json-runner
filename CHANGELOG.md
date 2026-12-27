@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) and [COMMITS.md](COMMITS.md) for commit guidelines.
 
+## [0.4.0](https://github.com/mzdun/json-runner/compare/v0.3.0...v0.4.0) (2026-12-27)
+
+### New Features
+
+- install once, run many times ([baf1f7c](https://github.com/mzdun/json-runner/commit/baf1f7cdcd6e7ed068cfc82edbf10db8ddbf01de))
+
+### Bug Fixes
+
+- do not miss the wake-up when stopping the thread pool ([4fe596a](https://github.com/mzdun/json-runner/commit/4fe596aaf8531b3eac59b66dd79fdd5a84c817f8))
+
 ## [0.3.0](https://github.com/mzdun/json-runner/compare/v0.2.4...v0.3.0) (2024-05-29)
 
 ### New Features
