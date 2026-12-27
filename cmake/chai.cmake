@@ -7,7 +7,8 @@ if (NOT chaiscript_FOUND)
   FetchContent_Declare(
     chaiscript
     GIT_REPOSITORY https://github.com/ChaiScript/ChaiScript.git
-    GIT_TAG v${CHAISCRIPT_VERSION}
+    # develop at Jul 30, 2025; v6.1.0 does not compile with VS 2026
+    GIT_TAG 2eb3279c391854c7a005b82ad121802e88b7c171
   )
 
   FetchContent_GetProperties(chaiscript)

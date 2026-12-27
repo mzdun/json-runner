@@ -32,7 +32,6 @@ jobs:
 
     env:
       BUILD_TYPE: ${{ matrix.build_type }}
-      CONAN_REVISIONS_ENABLED: 1
       FLOW_COMMAND: python ./flow.py run --github --cutdown-os -c os=${{ matrix.os }} build_type=${{ matrix.build_type }} compiler=${{ matrix.compiler }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       ARTIFACT_SUFFIX: ${{ matrix.github_os }}-${{ matrix.build_type }}-${{ matrix.compiler }}
@@ -48,11 +47,6 @@ jobs:
       with:
          submodules: true
 
-    - name: Conanfile hash
-      run: |
-        echo ${{ hashFiles('conanfile.txt') }}
-        echo ${{ matrix.latest_conan_hash }}
-
 #     ######## ##    ## ##     ## #### ########   #######  ##    ## ##     ## ######## ##    ## ########
 #     ##       ###   ## ##     ##  ##  ##     ## ##     ## ###   ## ###   ### ##       ###   ##    ##
 #     ##       ####  ## ##     ##  ##  ##     ## ##     ## ####  ## #### #### ##       ####  ##    ##
@@ -60,6 +54,11 @@ jobs:
 #     ##       ##  ####  ##   ##   ##  ##   ##   ##     ## ##  #### ##     ## ##       ##  ####    ##
 #     ##       ##   ###   ## ##    ##  ##    ##  ##     ## ##   ### ##     ## ##       ##   ###    ##
 #     ######## ##    ##    ###    #### ##     ##  #######  ##    ## ##     ## ######## ##    ##    ##
+
+    - name: Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
 
     - name: Enable PIP3
       if: ${{ matrix.ubuntu }}
@@ -102,19 +101,18 @@ jobs:
         sudo locale-gen pl_PL.UTF-8 en_US.UTF-8 en_GB.UTF-8
 
     - name: Install Conan
-      id: conan
-      uses: turtlebrowser/get-conan@main
-      with:
-        version: 1.64.0
+      run: |
+        python -m pip install "conan>=2,<3"
+        conan --version
 
     - name: Conan cache
       uses: actions/cache@v4
       id: cache
       with:
-        path: ${{ matrix.home }}/.conan/data
-        key: ${{ env.ARTIFACT_SUFFIX }}-${{ hashFiles('conanfile.txt') }}
+        path: ${{ matrix.home }}/.conan2/p
+        key: conan2-${{ env.ARTIFACT_SUFFIX }}-${{ hashFiles('conanfile.txt') }}
         restore-keys: |
-          ${{ env.ARTIFACT_SUFFIX }}-${{ matrix.latest_conan_hash }}
+          conan2-${{ env.ARTIFACT_SUFFIX }}-
 
     - name: Install OpenCppCoverage
       uses: KungFuDonkey/Install-OpenCppCoverage@v1

@@ -7,6 +7,10 @@ ctre/3.8.1
 ## libarch:
 libzip/1.10.1
 bzip2/1.0.8
+# included directly by libarch; with Conan 2, headers of libzip's own
+# dependencies are not visible
+zlib/1.4
+xz_utils/5.8.5
 lzma_sdk/9.20
 
 [generators]

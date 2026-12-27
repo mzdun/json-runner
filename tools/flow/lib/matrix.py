@@ -302,7 +302,7 @@ class steps:
                     print(setting, file=profile)
 
         _conan.config(CONAN_DIR, f"./{CONAN_DIR}/{CONAN_PROFILE}", profile_gen)
-        if not runner.DRY_RUN:
+        if not runner.DRY_RUN and os.path.exists("CMakeUserPresets.json"):
             os.remove("CMakeUserPresets.json")
 
     @staticmethod
