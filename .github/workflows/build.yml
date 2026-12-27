@@ -114,10 +114,6 @@ jobs:
         restore-keys: |
           conan2-${{ env.ARTIFACT_SUFFIX }}-
 
-    - name: Install OpenCppCoverage
-      uses: KungFuDonkey/Install-OpenCppCoverage@v1
-      if: ${{ matrix.windows && matrix.build_type == 'Debug' }}
-
 #     ########  ########   #######        ## ########  ######  ########
 #     ##     ## ##     ## ##     ##       ## ##       ##    ##    ##
 #     ##     ## ##     ## ##     ##       ## ##       ##          ##
