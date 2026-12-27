@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) and [COMMITS.md](COMMITS.md) for commit guidelines.
 
+## [0.5.0](https://github.com/mzdun/json-runner/compare/v0.4.0...v0.5.0) (2026-12-27)
+
+### New Features
+
+- **win32**: keep the debugger only for the tested calls ([5db689b](https://github.com/mzdun/json-runner/commit/5db689bb87c365685ecfaf68e92ea4664e59160b))
+
 ## [0.4.0](https://github.com/mzdun/json-runner/compare/v0.3.0...v0.4.0) (2026-12-27)
 
 ### New Features
