@@ -36,9 +36,9 @@ namespace mt {
 			return items_.size();
 		}
 
-		// To be called after the change in the stop token. Taking the lock makes sure
-		// no thread is between checking the condition and starting to wait, where it
-		// would miss the notification and never wake up.
+		// To be called after the change in the stop token. Taking the lock
+		// makes sure no thread is between checking the condition and starting
+		// to wait, where it would miss the notification and never wake up.
 		void wake() {
 			std::lock_guard lock{m_};
 			cv_.notify_all();
