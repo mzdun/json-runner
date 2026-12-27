@@ -47,14 +47,10 @@ std::error_code make_return_code(int return_code) {
 	return std::error_code(return_code, category());
 }
 
-std::error_code install(
-    fs::path const& copy_dir,
-    fs::path const& binary_dir,
-    std::string const& CMAKE_BUILD_TYPE,
-    testbed::runtime& rt,
-    std::vector<std::string> const& components,
-    std::function<void(std::string const&, testbed::runtime&)> const&
-        additional_install) {
+std::error_code clean_install(fs::path const& copy_dir,
+                              fs::path const& binary_dir,
+                              std::string const& CMAKE_BUILD_TYPE,
+                              std::vector<std::string> const& components) {
 	std::error_code ec{};
 
 #define FS(NAME, ARGS)                                                      \
@@ -95,8 +91,33 @@ std::error_code install(
 		}
 	}
 
+	return {};
+}
+
+std::error_code install(
+    fs::path const& copy_dir,
+    fs::path const& binary_dir,
+    std::string const& CMAKE_BUILD_TYPE,
+    testbed::runtime& rt,
+    std::vector<std::string> const& components,
+    std::function<void(std::string const&, testbed::runtime&)> const&
+        additional_install) {
 	rt.rt_target = copy_dir / "bin"sv / rt.target.filename();
 
+	if (rt.installing) {
+		auto const ec =
+		    clean_install(copy_dir, binary_dir, CMAKE_BUILD_TYPE, components);
+		if (ec) return ec;
+	} else if (!fs::is_regular_file(rt.rt_target)) {
+		fmt::print(stderr,
+		           "cannot find `{}`; with --no-install, the project must be "
+		           "installed by an earlier run, e.g. with --install-only\n",
+		           shell::get_path(rt.rt_target));
+		return std::make_error_code(std::errc::no_such_file_or_directory);
+	}
+
+	// also called with --no-install, as it sets up the environment; the script
+	// should check rt.installing before changing any files
 	if (!additional_install) return {};
 
 	try {
@@ -332,6 +353,7 @@ int tool(::args::args_view const& args) {
 	std::vector<size_t> run;
 	std::string CMAKE_BUILD_TYPE;
 	bool debug{false}, nullify{false}, keep_dirs{false};
+	bool install_only{false}, no_install{false};
 	std::optional<std::string> lang{};
 	std::optional<std::string> schema{};
 	{
@@ -357,9 +379,11 @@ int tool(::args::args_view const& args) {
 		    .help("set name of CMake build preset");
 		p.arg(tests, "tests")
 		    .meta("DIR")
+		    .opt()
 		    .help(
 		        "point to directory with the JSON test cases; "
-		        "test cases are enumerated recursively");
+		        "test cases are enumerated recursively; "
+		        "required, unless --install-only is used");
 		p.arg(run, "run").meta("ID").opt().help("filter the tests to run");
 		p.set<std::true_type>(debug, "debug")
 		    .opt()
@@ -374,11 +398,29 @@ int tool(::args::args_view const& args) {
 		p.set<std::true_type>(keep_dirs, "keep-dirs")
 		    .opt()
 		    .help("keep directories created during this run");
+		p.set<std::true_type>(install_only, "install-only")
+		    .opt()
+		    .help("install the project and exit without running any test");
+		p.set<std::true_type>(no_install, "no-install")
+		    .opt()
+		    .help(
+		        "use the project already installed by an earlier run; "
+		        "runs with this option can be started in parallel");
 		p.arg(schema, "schema")
 		    .meta("URL")
 		    .opt()
 		    .help("update the \"$schema\" in files");
 		p.parse();
+
+		if (install_only && no_install) {
+			p.error("--install-only and --no-install are mutually exclusive");
+		}
+		if (install_only && nullify) {
+			p.error("--install-only and --nullify are mutually exclusive");
+		}
+		if (tests.empty() && !install_only) {
+			p.error("argument --tests is required");
+		}
 
 		info = chai.project();
 		test_dir = fs::weakly_canonical(info.datasets_dir);
@@ -437,7 +479,7 @@ int tool(::args::args_view const& args) {
 	std::vector<testbed::test> tests{};
 	size_t unfiltered_count{};
 
-	{
+	if (!install_only) {
 		fs::recursive_directory_iterator dir{test_set_dir};
 		for (auto const& entry : dir) {
 			if (entry.path().extension() != ".json"sv) continue;
@@ -457,7 +499,7 @@ int tool(::args::args_view const& args) {
 		if (nullify) return 0;
 	}
 
-	if (tests.empty()) {
+	if (tests.empty() && !install_only) {
 		fmt::print(stderr, "No tests to run.\n");
 		return 0;
 	}
@@ -473,12 +515,18 @@ int tool(::args::args_view const& args) {
 	                    .variables = &variables,
 	                    .chai_variables = &info.environment,
 	                    .common_patches = &info.common_patches,
+	                    .installing = !no_install,
 	                    .debug = debug};
 	auto ec = install(copy_dir, binary_dir, CMAKE_BUILD_TYPE, rt,
 	                  info.install_components, info.installer);
 	if (ec) {
 		std::cerr << "error: " << ec.value() << ", " << ec.message() << '\n';
 		return 1;
+	}
+
+	if (install_only) {
+		fmt::print("installed in {}\n", shell::get_path(copy_dir));
+		return 0;
 	}
 
 	size_t label_size = 10;

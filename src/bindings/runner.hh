@@ -65,6 +65,8 @@ namespace chaiscript::runner {
 		RT_PATH(rt_target);
 		RT_PATH(build_dir);
 		RT_PATH(temp_dir);
+		m.add(fun([](testbed::runtime const& rt) { return rt.installing; }),
+		      "installing");
 	}
 #undef RT_PATH
 
