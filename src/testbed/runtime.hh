@@ -22,6 +22,7 @@ namespace testbed {
 		std::map<std::string, std::string>* variables;
 		std::map<std::string, std::string> const* chai_variables;
 		std::map<std::string, std::string> const* common_patches;
+		bool installing{true};
 		bool debug{true};
 
 		fs::path mocks_dir() const { return temp_dir / "mocks"sv; }
