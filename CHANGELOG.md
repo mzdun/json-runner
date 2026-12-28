@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) and [COMMITS.md](COMMITS.md) for commit guidelines.
 
+## [0.5.1](https://github.com/mzdun/json-runner/compare/v0.5.0...v0.5.1) (2026-12-28)
+
+### Bug Fixes
+
+- write files in one step in `touch` ([37456c3](https://github.com/mzdun/json-runner/commit/37456c3929981c6cf6979fcafce5c54469b5ae0c))
+
 ## [0.5.0](https://github.com/mzdun/json-runner/compare/v0.4.0...v0.5.0) (2026-12-27)
 
 ### New Features
