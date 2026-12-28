@@ -5,11 +5,20 @@
 #include <fmt/format.h>
 #include <arch/io/file.hh>
 #include <arch/unpacker.hh>
+#include <atomic>
+#include <chrono>
+#include <thread>
 #include "base/shell.hh"
 #include "base/str.hh"
 #include "io/file.hh"
 #include "io/run.hh"
 #include "testbed/test.hh"
+
+#ifdef _WIN32
+#include <process.h>
+#else
+#include <unistd.h>
+#endif
 
 using namespace std::literals;
 
@@ -30,6 +39,42 @@ namespace testbed {
 			auto data = file.read();
 			return {std::string{reinterpret_cast<char const*>(data.data()),
 			                    data.size()}};
+		}
+
+		int process_id() {
+#ifdef _WIN32
+			return _getpid();
+#else
+			return getpid();
+#endif
+		}
+
+		// The tests are run both on many threads and by many runners
+		fs::path unique_sibling(fs::path filename) {
+			static std::atomic<unsigned> counter{};
+			filename += fmt::format(".{}-{}.tmp", process_id(), ++counter);
+			return filename;
+		}
+
+		bool replace(fs::path const& from, fs::path const& to) {
+			std::error_code ec{};
+#ifdef _WIN32
+			// a file cannot be replaced, while someone else is reading it
+			for (auto attempt = 0; attempt < 100; ++attempt) {
+				fs::rename(from, to, ec);
+				if (ec != std::errc::permission_denied) break;
+				std::this_thread::sleep_for(2ms);
+			}
+#else
+			fs::rename(from, to, ec);
+#endif
+			return !ec;
+		}
+
+		bool write(fs::path const& filename, std::string_view content) {
+			auto file = io::fopen(filename, "w");
+			return file &&
+			       file.store(content.data(), content.size()) == content.size();
 		}
 	}  // namespace
 
@@ -102,13 +147,27 @@ namespace testbed {
 		std::error_code ec{};
 		fs::create_directories(localized.parent_path(), ec);
 		if (ec) return false;
-		auto file = io::fopen(localized, "w");
-		if (!file) return false;
-		if (content) {
-			return file.store(content->data(), content->size()) ==
-			       content->size();
+
+		// Files in $INST are shared by all the tests, so no one may see this
+		// one empty or half-written: leave it alone, if there is nothing to
+		// change, and replace it in one step otherwise.
+		auto const text = content ? std::string_view{*content} : ""sv;
+		if (fs::is_regular_file(localized, ec) &&
+		    text_from(localized) == text) {
+			fs::last_write_time(localized, fs::file_time_type::clock::now(),
+			                    ec);
+			return true;
 		}
-		return true;
+
+		if (fs::is_symlink(localized, ec)) {
+			localized = fs::weakly_canonical(localized, ec);
+			if (ec) return false;
+		}
+
+		auto const temp = unique_sibling(localized);
+		if (write(temp, text) && replace(temp, localized)) return true;
+		fs::remove(temp, ec);
+		return false;
 	}
 
 	class expand_unpacker : public arch::unpacker {
